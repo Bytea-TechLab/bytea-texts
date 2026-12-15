@@ -1,9 +1,51 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useColorScheme, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+export interface AppTheme {
+  isDark: boolean;
+  primary: string;
+  secondary: string;
+  success: string;
+  warning: string;
+  danger: string;
+  bg: string;
+  surface: string;
+  text: string;
+  textMuted: string;
+  textHint: string;
+  border: string;
+  dangerBg: string;
+  dangerText: string;
+  chipActiveBg: string;
+  chipActiveText: string;
+  modalOverlay: string;
+  tagFavBg: string;
+  tagFavText: string;
+  tagBg: string;
+  tagText: string;
+  statusConcluidoBg: string;
+  statusConcluidoText: string;
+  statusAndamentoBg: string;
+  statusAndamentoText: string;
+  statusRascunhoBg: string;
+  statusRascunhoText: string;
+  tagClassBg: string;
+  tagClassText: string;
+  searchBg: string;
+  blurTint: 'light' | 'dark';
+}
+
+export interface ThemeContextValue {
+  theme: AppTheme;
+  isDark: boolean;
+  toggleTheme: () => Promise<void>;
+  isBiometricEnabled: boolean;
+  toggleBiometric: () => Promise<void>;
+}
+
 // 🎨 BYTEA DESIGN SYSTEM v1.0 - MODO CLARO
-const lightTheme = {
+const lightTheme: AppTheme = {
   isDark: false,
   primary: '#3D7BFF',
   secondary: '#756BFF',
@@ -34,11 +76,11 @@ const lightTheme = {
   tagClassBg: '#EBE9FE',
   tagClassText: '#756BFF',
   searchBg: '#F1F5F9',
-  blurTint: 'light' as const,
+  blurTint: 'light',
 };
 
 // 🎨 BYTEA DESIGN SYSTEM v1.0 - MODO ESCURO
-const darkTheme = {
+const darkTheme: AppTheme = {
   isDark: true,
   primary: '#3D7BFF',
   secondary: '#756BFF',
@@ -49,7 +91,7 @@ const darkTheme = {
   surface: '#111827',
   text: '#F8FAFC',
   textMuted: '#9CA3AF',
-  textHint: '#4B5563',
+  textHint: '#6B7280',
   border: '#1F2937',
   dangerBg: 'rgba(240, 68, 56, 0.15)',
   dangerText: '#FDA29B',
@@ -69,53 +111,83 @@ const darkTheme = {
   tagClassBg: 'rgba(117, 107, 255, 0.15)',
   tagClassText: '#A49CFF',
   searchBg: '#1F2937',
-  blurTint: 'dark' as const,
+  blurTint: 'dark',
 };
 
-export const ThemeContext = createContext<any>(null);
+export const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-export const ThemeProvider = ({ children }: any) => {
+export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const systemColorScheme = useColorScheme();
   const [isDark, setIsDark] = useState(systemColorScheme === 'dark');
   const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
   const [isThemeLoaded, setIsThemeLoaded] = useState(false);
 
   useEffect(() => {
+    let isMounted = true;
     const loadPreferences = async () => {
       try {
         const savedTheme = await AsyncStorage.getItem('@bytea_isDark');
-        if (savedTheme !== null) setIsDark(savedTheme === 'true');
+        if (isMounted && savedTheme !== null) setIsDark(savedTheme === 'true');
         const savedBiometric = await AsyncStorage.getItem('@bytea_biometric');
-        if (savedBiometric !== null) setIsBiometricEnabled(savedBiometric === 'true');
-      } catch (error) { console.error(error); } 
-      finally { setIsThemeLoaded(true); }
+        if (isMounted && savedBiometric !== null) setIsBiometricEnabled(savedBiometric === 'true');
+      } catch (error) {
+        console.error('Erro ao carregar preferências:', error);
+      } finally {
+        if (isMounted) setIsThemeLoaded(true);
+      }
     };
     loadPreferences();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const toggleTheme = async () => {
     const newValue = !isDark;
     setIsDark(newValue);
-    await AsyncStorage.setItem('@bytea_isDark', String(newValue));
+    try {
+      await AsyncStorage.setItem('@bytea_isDark', String(newValue));
+    } catch (error) {
+      console.error('Erro ao salvar preferência de tema:', error);
+    }
   };
 
   const toggleBiometric = async () => {
     const newValue = !isBiometricEnabled;
     setIsBiometricEnabled(newValue);
-    await AsyncStorage.setItem('@bytea_biometric', String(newValue));
+    try {
+      await AsyncStorage.setItem('@bytea_biometric', String(newValue));
+    } catch (error) {
+      console.error('Erro ao salvar preferência de biometria:', error);
+    }
   };
 
   const theme = isDark ? darkTheme : lightTheme;
 
   if (!isThemeLoaded) {
-    return <View style={{ flex: 1, backgroundColor: systemColorScheme === 'dark' ? '#0D1117' : '#F8FAFC' }} />;
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: systemColorScheme === 'dark' ? '#0D1117' : '#F8FAFC',
+        }}
+      />
+    );
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, isDark, toggleTheme, isBiometricEnabled, toggleBiometric }}>
+    <ThemeContext.Provider
+      value={{ theme, isDark, toggleTheme, isBiometricEnabled, toggleBiometric }}
+    >
       {children}
     </ThemeContext.Provider>
   );
 };
 
-export const useTheme = () => useContext(ThemeContext);
+export const useTheme = (): ThemeContextValue => {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) {
+    throw new Error('useTheme deve ser utilizado dentro de um ThemeProvider.');
+  }
+  return ctx;
+};

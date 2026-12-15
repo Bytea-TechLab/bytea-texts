@@ -1,14 +1,15 @@
 {
   "name": "bytea-texts",
   "main": "expo-router/entry",
-  "version": "1.0.0",
+  "version": "2.5.1",
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test": "node --import ./__tests__/tsResolver.mjs --test __tests__/phase1.test.ts __tests__/phase2.test.ts"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
