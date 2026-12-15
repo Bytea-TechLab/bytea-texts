@@ -41,3 +41,8 @@ app-example
 # generated native folders
 /ios
 /android
+
+# local release binaries
+/release/
+*.apk
+*.aab
